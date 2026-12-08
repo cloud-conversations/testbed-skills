@@ -56,11 +56,7 @@ Ask the user for anything you need that they and the artifact leave out. If two 
 
 ## 4. Propose the hardware
 
-Choose the site, node type or flavor, image, and lease start and end. Use `sites.md`, `hardware.md`, `images.md` and `leases.md`. Each site's node types, with their GPUs, are at `https://api.chameleoncloud.org/sites/<site>/clusters/chameleon/nodes`.
-
-Match the GPU model and count in the requirements. If no node type has them, propose the closest and say what differs. Set the lease length from the experiments' run time, within the limits in `leases.md`.
-
-Check that the image exists at the site:
+Choose the site, node type or flavor, node count, and lease start and end with the hardware skill. Choose the image with `images.md`, and check that it exists at the site:
 
 ```bash
 openstack image show -f value -c name CC-Ubuntu24.04-CUDA

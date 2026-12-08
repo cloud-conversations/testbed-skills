@@ -16,6 +16,8 @@ Before a lease starts, you can move it. After it starts, you can change only its
 
 ## Length
 
+A lease can start any time in the future. It must end before the project's allocation expires.
+
 | Hardware | Longest lease |
 |---|---|
 | Bare metal | 7 days |
