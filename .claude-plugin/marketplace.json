@@ -1,0 +1,24 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "testbed-skills",
+  "description": "Skills for building and checking experiment environments on research testbeds",
+  "owner": {
+    "name": "Cloud Conversations"
+  },
+  "plugins": [
+    {
+      "name": "chameleon",
+      "description": "Build experiment environments on Chameleon Cloud and choose their hardware",
+      "source": "./plugins/chameleon",
+      "category": "development",
+      "homepage": "https://github.com/cloud-conversations/testbed-skills/tree/main/plugins/chameleon"
+    },
+    {
+      "name": "experiment-validator",
+      "description": "Check that an experiment environment is correct",
+      "source": "./plugins/experiment-validator",
+      "category": "testing",
+      "homepage": "https://github.com/cloud-conversations/testbed-skills/tree/main/plugins/experiment-validator"
+    }
+  ]
+}

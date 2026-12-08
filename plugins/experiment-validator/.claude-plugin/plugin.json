@@ -1,0 +1,12 @@
+{
+  "name": "experiment-validator",
+  "version": "0.1.0",
+  "description": "Check that an experiment environment is correct",
+  "author": {
+    "name": "Cloud Conversations"
+  },
+  "homepage": "https://github.com/cloud-conversations/testbed-skills/tree/main/plugins/experiment-validator",
+  "repository": "https://github.com/cloud-conversations/testbed-skills",
+  "license": "Apache-2.0",
+  "keywords": ["testing", "reproducibility", "artifact-evaluation"]
+}

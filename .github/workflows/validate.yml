@@ -1,0 +1,21 @@
+name: validate
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --global @anthropic-ai/claude-code@2.1.332
+      - run: claude plugin validate --strict .
+      - run: |
+          for plugin in plugins/*/; do
+            claude plugin validate --strict "$plugin"
+            claude plugin validate --profile directory "$plugin"
+          done

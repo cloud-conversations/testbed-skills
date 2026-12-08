@@ -1,0 +1,12 @@
+{
+  "name": "chameleon",
+  "version": "0.1.0",
+  "description": "Build experiment environments on Chameleon Cloud and choose their hardware",
+  "author": {
+    "name": "Cloud Conversations"
+  },
+  "homepage": "https://github.com/cloud-conversations/testbed-skills/tree/main/plugins/chameleon",
+  "repository": "https://github.com/cloud-conversations/testbed-skills",
+  "license": "Apache-2.0",
+  "keywords": ["chameleon", "testbed", "gpu", "artifact-evaluation"]
+}
