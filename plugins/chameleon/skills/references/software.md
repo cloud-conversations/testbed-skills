@@ -12,9 +12,13 @@ Name a system package the way the image's distribution names it.
 
 Ubuntu images use apt. CentOS Stream images use dnf.
 
+## Python
+
+Use uv for Python packages and versions. Install it if the image doesn't have it. Ubuntu 24.04 and 26.04 refuse `pip install` outside a venv.
+
 ## NVIDIA GPUs
 
-Boot the image with `CUDA` in its name. It ships the NVIDIA driver and CUDA, with `nvcc` in `/usr/local/cuda/bin`. Don't install the driver. Install the CUDA toolkit only if the artifact needs a different version than the image ships.
+Boot the image with `CUDA` in its name. It ships the NVIDIA driver and CUDA, with `nvcc` in `/usr/local/cuda/bin`. Don't install the driver unless the authors' steps do. Install the CUDA toolkit only if the experiment needs a different version than the image ships.
 
 ## Docker
 
