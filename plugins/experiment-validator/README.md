@@ -1,6 +1,6 @@
 # experiment-validator
 
-A skill for checking that an experiment environment is correct, on any Linux host. Your agent writes the checks to `rubric.toml` in the artifact's repo and runs them with [experiment-validator](https://github.com/cloud-conversations/experiment-validator).
+A skill for checking that an experiment environment is correct, on any Linux host. Your agent writes the checks to `rubric.toml` in your working folder and runs them with [experiment-validator](https://github.com/cloud-conversations/experiment-validator).
 
 ## Before you start
 
