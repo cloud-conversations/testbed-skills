@@ -1,6 +1,6 @@
 {
   "name": "chameleon",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Build experiment environments on Chameleon Cloud and choose their hardware",
   "author": {
     "name": "Cloud Conversations"

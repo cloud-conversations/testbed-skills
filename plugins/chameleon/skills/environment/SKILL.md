@@ -85,7 +85,7 @@ Get the ID of the `public` network:
 openstack network show public -f value -c id
 ```
 
-Name the lease after the experiment. If a lease with that name exists, add a number, as in `fastattn-2`. Give the instance the same name. Set `min` and `max`, or `amount`, to the number of nodes. Times are UTC, as `YYYY-MM-DD HH:MM`. Leave out `--start-date` to start now.
+Name the lease after yourself and the experiment, as in `claude-fastattn` or `codex-fastattn`. If a lease with that name exists, add a number, as in `claude-fastattn-2`. Give the instance the same name. Set `min` and `max`, or `amount`, to the number of nodes. Times are UTC, as `YYYY-MM-DD HH:MM`. Leave out `--start-date` to start now.
 
 For bare metal:
 
@@ -94,7 +94,7 @@ openstack reservation lease create \
   --reservation min=1,max=1,resource_type=physical:host,resource_properties='["=", "$node_type", "gpu_a100_pcie"]' \
   --reservation resource_type=virtual:floatingip,network_id=<public network ID>,amount=1 \
   --end-date "2026-12-10 18:00" \
-  fastattn
+  claude-fastattn
 ```
 
 For a VM, find the flavor's ID with `openstack flavor list`, then:
@@ -104,7 +104,7 @@ openstack reservation lease create \
   --reservation resource_type=flavor:instance,flavor_id=<flavor ID>,amount=1 \
   --reservation resource_type=virtual:floatingip,network_id=<public network ID>,amount=1 \
   --end-date "2026-12-10 18:00" \
-  fastattn
+  claude-fastattn
 ```
 
 At KVM@TACC, leave out the floating IP reservation.
@@ -112,7 +112,7 @@ At KVM@TACC, leave out the floating IP reservation.
 Check the lease every 30 seconds:
 
 ```bash
-openstack reservation lease show -f json fastattn
+openstack reservation lease show -f json claude-fastattn
 ```
 
 Wait until `status` is `ACTIVE` and the compute reservation's `status` is `active`. The wait limits are in `instances.md`. On any error, use `failures.md`.
@@ -127,7 +127,7 @@ For bare metal:
 openstack server create \
   --image CC-Ubuntu24.04-CUDA --flavor baremetal --key-name alice-laptop \
   --network sharednet1 --hint reservation=<reservation ID> \
-  fastattn
+  claude-fastattn
 ```
 
 For a VM, make a security group for SSH if `openstack security group show ssh` fails, then boot with the reserved flavor:
@@ -138,19 +138,19 @@ openstack security group rule create --protocol tcp --dst-port 22 ssh
 openstack server create \
   --image CC-Ubuntu24.04 --flavor reservation:<reservation ID> --key-name alice-laptop \
   --network sharednet1 --security-group ssh \
-  fastattn
+  claude-fastattn
 ```
 
 Check the instance every 30 seconds until its status is `ACTIVE`:
 
 ```bash
-openstack server show -f value -c status fastattn
+openstack server show -f value -c status claude-fastattn
 ```
 
 If it goes to `ERROR`, read the fault and use `failures.md`:
 
 ```bash
-openstack server show -f value -c fault fastattn
+openstack server show -f value -c fault claude-fastattn
 ```
 
 ## 7. Attach a floating IP
@@ -159,7 +159,7 @@ Find the address the lease reserved, using the floating IP reservation's `id`, a
 
 ```bash
 openstack floating ip list --tags reservation:<floating IP reservation ID> -f value -c "Floating IP Address"
-openstack server add floating ip fastattn <address>
+openstack server add floating ip claude-fastattn <address>
 ```
 
 If the lease has no floating IP, allocate one and attach it. Note the address, and delete it at teardown:
@@ -176,13 +176,12 @@ ssh-keygen -R <address>
 
 ## 8. Install
 
-Run every ssh command with `-o BatchMode=yes -o StrictHostKeyChecking=accept-new`.
+Run every ssh command with `-o BatchMode=yes -o StrictHostKeyChecking=accept-new`. Write the options out in each command, not in a shell variable.
 
-Connect for up to 10 minutes, then wait for cloud-init:
+Connect for up to 10 minutes:
 
 ```bash
 ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new cc@<address> true
-ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new cc@<address> cloud-init status --wait
 ```
 
 Run each install step in a login shell:
@@ -218,7 +217,7 @@ Give the user whatever they asked for, but also the following:
 To extend the lease, follow `leases.md`:
 
 ```bash
-openstack reservation lease set --prolong-for 1d fastattn
+openstack reservation lease set --prolong-for 1d claude-fastattn
 ```
 
 ## 11. Tear down
@@ -226,11 +225,26 @@ openstack reservation lease set --prolong-for 1d fastattn
 Offer teardown after every build, whether it worked or not. On a yes, delete the instance, any floating IP you allocated in step 7, and the lease:
 
 ```bash
-openstack server delete --wait fastattn
+openstack server delete --wait claude-fastattn
 openstack floating ip delete <address>
-openstack reservation lease delete fastattn
+openstack reservation lease delete claude-fastattn
 ```
 
-Then check that `openstack reservation lease list` no longer shows the lease.
+Then check that nothing from this build is left:
+
+```bash
+openstack reservation lease list
+openstack server list --name '^claude-'
+openstack floating ip list
+```
 
 Do not delete any resources that were not created for this build.
+
+## 12. Find an earlier build
+
+If the user asks about a build from an earlier session, run the lists in step 11. Then show its lease and address:
+
+```bash
+openstack reservation lease show -f json claude-fastattn
+openstack server show -f value -c addresses claude-fastattn
+```

@@ -19,15 +19,23 @@ Take the requirements and install steps from the skill that built the host, if o
 
 Get the host to check, as `user@address`. It must run Linux with bash, and take an SSH key login.
 
-## 2. Run the default checks
+Run experiment-validator on the host itself, over SSH. Write the SSH options out in each command.
+
+## 2. Install uv on the host
 
 ```bash
-uvx --from git+https://github.com/cloud-conversations/experiment-validator experiment-validator --host cc@192.0.2.10
+ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new cc@192.0.2.10 'bash -lc "command -v uvx || curl -LsSf https://astral.sh/uv/install.sh | sh"'
+```
+
+## 3. Run the default checks
+
+```bash
+ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new cc@192.0.2.10 'bash -lc "uvx --from git+https://github.com/cloud-conversations/experiment-validator experiment-validator"'
 ```
 
 The measured values show the form the host reports each value in.
 
-## 3. Write `rubric.toml`
+## 4. Write `rubric.toml`
 
 Write `rubric.toml` in the folder the user works in. Follow `references/checks.md`. Each check looks like this:
 
@@ -41,25 +49,29 @@ target = "torch"
 expect = { version_gte = "2.3" }
 ```
 
-## 4. Show the checks
+## 5. Show the checks
 
 Show the user each check's id, what it checks, its expected value, and where the value came from. Name any requirement no check covers. Ask about each value you chose and each check that is unclear. Change the rubric to match their answers.
 
-## 5. Run the checks
+## 6. Run the checks
+
+Copy the rubric to the host, then run it there:
 
 ```bash
-uvx --from git+https://github.com/cloud-conversations/experiment-validator experiment-validator --host cc@192.0.2.10 --rubric rubric.toml
+scp -o BatchMode=yes -o StrictHostKeyChecking=accept-new rubric.toml cc@192.0.2.10:rubric.toml
+ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new cc@192.0.2.10 'bash -lc "uvx --from git+https://github.com/cloud-conversations/experiment-validator experiment-validator --rubric rubric.toml"'
 ```
 
 | Exit code | Next |
 |---|---|
 | 0 | Every check passed. Report that. |
-| 1 | A check failed. Go to step 6. |
+| 1 | A check failed. Go to step 7. |
 | 2 | Fix the rubric error it prints. If the probe timed out, raise `--timeout`. |
+| 255 | SSH failed. Check the address and the key. |
 
 Add `--json` to read the results as JSON.
 
-## 6. Report the failures
+## 7. Report the failures
 
 For each failed check, give the user its expected and measured values, and say whether the host or the check is wrong. Follow `references/checks.md`.
 
