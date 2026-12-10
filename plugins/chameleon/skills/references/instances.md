@@ -31,6 +31,16 @@ Reserve a floating IP in the lease with the host or flavor. If no floating IP is
 
 Chameleon releases a floating IP reserved in the lease when the lease ends. Delete a floating IP you allocated at teardown.
 
+## Bastion
+
+[endoflife.date](https://endoflife.date) lists when each OS release stops getting security updates. Its products are `ubuntu` and `centos-stream`. A release with `isEol` true gets none.
+
+Give a host whose OS gets no security updates no floating IP. Reach it through a bastion at the same site, on `sharednet1`:
+
+- Use the smallest VM flavor as the bastion if the site has VMs (`sites.md`). Otherwise use a bare metal node type with no GPU.
+- Boot the bastion from a supported image, and give it the floating IP.
+- On the host, accept SSH only from the bastion's fixed IP. For bare metal, use a firewalld rule. For a VM, use a security group rule with the bastion's fixed IP as the remote IP.
+
 ## After boot
 
 SSH may refuse connections for a few minutes after the instance goes ACTIVE. cloud-init holds the package manager lock until it finishes. Wait for it, then try again.

@@ -62,7 +62,18 @@ Choose the site, node type or flavor, node count, and lease start and end with t
 openstack image show -f value -c name CC-Ubuntu24.04-CUDA
 ```
 
-Show the user the site, node type or flavor, image, node count, and start and end in UTC. Wait for their yes.
+Check that the image's OS still gets security updates, using its product and release from `instances.md`:
+
+```bash
+curl -s https://endoflife.date/api/v1/products/ubuntu | jq -r '.result.releases[] | select(.name == "20.04") | .isEol'
+curl -s https://endoflife.date/api/v1/products/centos-stream | jq -r '.result.releases[] | select(.name == "9") | .isEol'
+```
+
+If it prints `true`, plan a bastion (`instances.md`).
+
+If you can't tell the image's OS and release, or endoflife.date doesn't list them, tell the user the OS may get no security updates. Ask whether to use a bastion before you continue.
+
+Show the user the site, node type or flavor, image, node count, and start and end in UTC. For a bastion, also show its flavor or node type. Say that the OS gets no security updates, and name the requirement that needs that OS. Offer a supported OS with no bastion instead. Wait for their yes.
 
 ## 5. Create the lease
 
@@ -109,6 +120,8 @@ openstack reservation lease create \
 
 At KVM@TACC, leave out the floating IP reservation.
 
+For a bastion, make a second lease for it, as in `claude-fastattn-bastion`. Move the floating IP reservation to that lease. Name the bastion instance after its lease.
+
 Check the lease every 30 seconds:
 
 ```bash
@@ -118,6 +131,8 @@ openstack reservation lease show -f json claude-fastattn
 Wait until `status` is `ACTIVE` and the compute reservation's `status` is `active`. The wait limits are in `instances.md`. On any error, use `failures.md`.
 
 ## 6. Boot
+
+Boot the bastion the same way as the host, from `CC-Ubuntu24.04`.
 
 Take the compute reservation's `id` from the lease's `reservations`. It is not the lease ID.
 
@@ -168,7 +183,13 @@ If the lease has no floating IP, allocate one and attach it. Note the address, a
 openstack floating ip create public -f value -c floating_ip_address
 ```
 
-Chameleon reuses addresses. Ignore any old host key for the address:
+For a bastion, attach the floating IP to the bastion. Get the fixed IPs of both instances:
+
+```bash
+openstack server show -f value -c addresses claude-fastattn
+```
+
+Chameleon reuses addresses. Ignore any old host key for each address you connect to:
 
 ```bash
 ssh-keygen -R <address>
@@ -182,6 +203,36 @@ Connect for up to 10 minutes:
 
 ```bash
 ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new cc@<address> true
+```
+
+For a bastion, connect to the bastion first. Then add `-J cc@<bastion address>` to every ssh and scp command for the host, and use the host's fixed IP. Accept SSH on the host only from the bastion's fixed IP. For bare metal, add a rule for the bastion:
+
+```bash
+ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -J cc@<bastion address> cc@<host fixed IP> 'sudo firewall-cmd --permanent --add-rich-rule="rule family=ipv4 source address=<bastion fixed IP> service name=ssh accept" && sudo firewall-cmd --reload'
+```
+
+Remove the general SSH rule until the next reboot, then connect again through the bastion:
+
+```bash
+ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -J cc@<bastion address> cc@<host fixed IP> 'sudo firewall-cmd --remove-service=ssh'
+ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -J cc@<bastion address> cc@<host fixed IP> true
+```
+
+If that works, remove the general SSH rule for good:
+
+```bash
+ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -J cc@<bastion address> cc@<host fixed IP> 'sudo firewall-cmd --permanent --remove-service=ssh'
+```
+
+If it fails, reboot the host with `openstack server reboot claude-fastattn`. That restores the general rule. Check the bastion's fixed IP, then try again.
+
+For a VM:
+
+```bash
+openstack security group create ssh-from-bastion
+openstack security group rule create --protocol tcp --dst-port 22 --remote-ip <bastion fixed IP>/32 ssh-from-bastion
+openstack server add security group claude-fastattn ssh-from-bastion
+openstack server remove security group claude-fastattn ssh
 ```
 
 Run each install step in a login shell:
@@ -204,13 +255,13 @@ ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new cc@<address> ccauth ope
 
 ## 9. Check
 
-Check the host with the experiment-validator skill, if it is installed. Give it the requirements and install steps from step 3, and `cc@<address>`.
+Check the host with the experiment-validator skill, if it is installed. Give it the requirements and install steps from step 3, and `cc@<address>`. For a bastion, give it the host's fixed IP and `cc@<bastion address>`.
 
 ## 10. Hand over
 
 Give the user whatever they asked for, but also the following:
 
-- `ssh cc@<address>`
+- `ssh cc@<address>`, or `ssh -J cc@<bastion address> cc@<host fixed IP>` for a bastion
 - The site, lease name and lease end in UTC.
 - Each install step that failed, and each failed check.
 
@@ -222,7 +273,7 @@ openstack reservation lease set --prolong-for 1d claude-fastattn
 
 ## 11. Tear down
 
-Offer teardown after every build, whether it worked or not. On a yes, delete the instance, any floating IP you allocated in step 7, and the lease:
+Offer teardown after every build, whether it worked or not. On a yes, delete the instance, any floating IP you allocated in step 7, and the lease. Delete the bastion and its lease the same way:
 
 ```bash
 openstack server delete --wait claude-fastattn

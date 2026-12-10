@@ -21,6 +21,8 @@ Get the host to check, as `user@address`. It must run Linux with bash, and take 
 
 Run experiment-validator on the host itself, over SSH. Write the SSH options out in each command.
 
+If the host is behind a bastion, get the bastion as `user@address` too. Connect to the bastion first with the same options. Then add `-J <bastion>` to every ssh and scp command for the host.
+
 ## 2. Install uv on the host
 
 ```bash
