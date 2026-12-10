@@ -23,3 +23,17 @@ codex plugin marketplace add cloud-conversations/testbed-skills
 ```
 
 For another agent, copy `plugins/experiment-validator/skills/experiment-validator/` into the agent's skills folder.
+
+## Update
+
+For Claude Code, run:
+
+```bash
+claude plugin marketplace update testbed-skills
+```
+
+```bash
+claude plugin update experiment-validator@testbed-skills
+```
+
+Then restart Claude Code.

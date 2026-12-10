@@ -25,6 +25,24 @@ In Codex, add the marketplace, then install the plugins from `/plugins`:
 codex plugin marketplace add cloud-conversations/testbed-skills
 ```
 
+## Update
+
+For Claude Code, run:
+
+```bash
+claude plugin marketplace update testbed-skills
+```
+
+```bash
+claude plugin update chameleon@testbed-skills
+```
+
+```bash
+claude plugin update experiment-validator@testbed-skills
+```
+
+Then restart Claude Code.
+
 ## Test
 
 Install [Claude Code](https://code.claude.com), then run:
