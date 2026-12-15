@@ -134,13 +134,26 @@ At KVM@TACC, leave out the floating IP reservation.
 
 For a bastion, make a second lease for it, as in `claude-fastattn-bastion`. Move the floating IP reservation to that lease. Name the bastion instance after its lease.
 
-Check the lease every 30 seconds:
+Wait for the lease in one command. It checks every 30 seconds for up to 9 minutes, then prints the status:
+
+```bash
+for i in $(seq 18); do
+  status=$(openstack reservation lease show -f value -c status claude-fastattn)
+  case $status in ACTIVE|ERROR) break ;; esac
+  sleep 30
+done
+echo "$status"
+```
+
+Give each wait a 10-minute timeout in your shell tool. Run it again until it prints `ACTIVE` or `ERROR`, up to the wait limits in `instances.md`.
+
+When it prints `ACTIVE`, check that the compute reservation's `status` is `active`:
 
 ```bash
 openstack reservation lease show -f json claude-fastattn
 ```
 
-Wait until `status` is `ACTIVE` and the compute reservation's `status` is `active`. The wait limits are in `instances.md`. On any error, use `failures.md`.
+On any error, use `failures.md`.
 
 ## 6. Boot
 
@@ -168,10 +181,15 @@ openstack server create \
   claude-fastattn
 ```
 
-Check the instance every 30 seconds until its status is `ACTIVE`:
+Wait for the instance the same way, until it prints `ACTIVE` or `ERROR`:
 
 ```bash
-openstack server show -f value -c status claude-fastattn
+for i in $(seq 18); do
+  status=$(openstack server show -f value -c status claude-fastattn)
+  case $status in ACTIVE|ERROR) break ;; esac
+  sleep 30
+done
+echo "$status"
 ```
 
 If it goes to `ERROR`, read the fault and use `failures.md`:
@@ -237,11 +255,16 @@ ssh-keygen -R <address>
 
 Run every ssh command with `-o BatchMode=yes -o StrictHostKeyChecking=accept-new`. Write the options out in each command, not in a shell variable.
 
-Connect for up to 10 minutes:
+Connect for up to 10 minutes, in one command:
 
 ```bash
-ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new cc@<address> true
+for i in $(seq 18); do
+  ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 cc@<address> true && { echo connected; break; }
+  sleep 20
+done
 ```
+
+If it doesn't print `connected`, use `failures.md`.
 
 For a bastion, connect to the bastion first. Then add `-J cc@<bastion address>` to every ssh and scp command for the host, and use the host's fixed IP. Accept SSH on the host only from the bastion's fixed IP. For bare metal, add a rule for the bastion:
 
@@ -273,17 +296,29 @@ openstack server add security group claude-fastattn ssh-from-bastion
 openstack server remove security group claude-fastattn ssh
 ```
 
-Run each install step in a login shell:
+Run each install step in a login shell. Log all of its output, and read only the last 50 lines and the exit code:
 
 ```bash
-ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new cc@<address> 'bash -lc "cd ~/fastattn && ./install.sh"'
+ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new cc@<address> 'bash -lc "cd ~/fastattn && ./install.sh; echo exit \$?"' 2>&1 \
+  | tee -a claude-fastattn.log | tail -n 50
 ```
 
 - For an artifact, clone it into `cc`'s home directory, and check out the commit or tag from step 3.
 - Follow `software.md`. If the authors' steps differ from it, follow the authors' steps.
 - Set environment variables in `~/.profile` on Ubuntu and `~/.bash_profile` on CentOS Stream.
-- Run a step that takes more than a few minutes under `nohup`, with its output in a log file. Read the log until the step ends.
 - Note each step and whether it worked. If one fails, use `failures.md`.
+
+Run a step that takes more than a few minutes under `nohup`. Name its log and exit code files after the step:
+
+```bash
+ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new cc@<address> 'rm -f ~/install.exit; nohup bash -lc "cd ~/fastattn && ./install.sh; echo \$? > ~/install.exit" > ~/install.log 2>&1 < /dev/null &'
+```
+
+Wait for it in one command, as for the lease. It prints the last 50 lines of the log, then the exit code or `running`:
+
+```bash
+ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new cc@<address> 'for i in $(seq 54); do [ -f ~/install.exit ] && break; sleep 10; done; tail -n 50 ~/install.log; cat ~/install.exit 2>/dev/null || echo running'
+```
 
 If the experiment runs OpenStack commands on the host, ask the user to approve the login that this prints:
 
