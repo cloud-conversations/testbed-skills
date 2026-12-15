@@ -11,6 +11,18 @@ Every lease spends the user's allocation. Get the user's yes on the hardware, im
 
 Follow the user's instructions and, for an artifact, the authors' steps. Ask the user before you depart from either.
 
+Name the build after yourself and the experiment, as in `claude-fastattn` or `codex-fastattn`.
+
+Log every command you run for the build to `<build name>.log` in the folder the user works in. That includes the commands of the hardware and experiment-validator skills. Write the UTC time and the command first, then run it with its output appended:
+
+```bash
+date -u +%FT%TZ >> claude-fastattn.log
+cat >> claude-fastattn.log <<'EOF'
+openstack server show -f value -c status claude-fastattn
+EOF
+openstack server show -f value -c status claude-fastattn 2>&1 | tee -a claude-fastattn.log
+```
+
 ## 1. Install the clients
 
 Install the OpenStack client, Chameleon's Blazar client and ccauth into one Python environment:
@@ -96,7 +108,7 @@ Get the ID of the `public` network:
 openstack network show public -f value -c id
 ```
 
-Name the lease after yourself and the experiment, as in `claude-fastattn` or `codex-fastattn`. If a lease with that name exists, add a number, as in `claude-fastattn-2`. Give the instance the same name. Set `min` and `max`, or `amount`, to the number of nodes. Times are UTC, as `YYYY-MM-DD HH:MM`. Leave out `--start-date` to start now.
+Name the lease after the build. If a lease with that name exists, add a number, as in `claude-fastattn-2`. Give the instance the same name. Set `min` and `max`, or `amount`, to the number of nodes. Times are UTC, as `YYYY-MM-DD HH:MM`. Leave out `--start-date` to start now.
 
 For bare metal:
 
@@ -168,7 +180,33 @@ If it goes to `ERROR`, read the fault and use `failures.md`:
 openstack server show -f value -c fault claude-fastattn
 ```
 
-## 7. Attach a floating IP
+## 7. Record the hardware
+
+Save the catalog record of the hardware the build got to `<build name>-hardware.json` in the folder the user works in.
+
+For bare metal, find each host in the compute reservation, then its node ID:
+
+```bash
+openstack reservation allocation list host --reservation-id <reservation ID> -f json \
+  | jq -r '.[] | select(.reservations | length > 0) | .resource_id'
+openstack reservation host show -f value -c hypervisor_hostname <host ID>
+```
+
+Save the record of each node, using the site ID:
+
+```bash
+for uid in <node IDs>; do curl -s https://api.chameleoncloud.org/sites/uc/clusters/chameleon/nodes/$uid; done \
+  | jq -s . > claude-fastattn-hardware.json
+```
+
+For a VM, save the flavor's record:
+
+```bash
+curl -s https://api.chameleoncloud.org/sites/kvm/flavors \
+  | jq '[.items[] | select(.name == "g1.h100.pci.1")]' > claude-fastattn-hardware.json
+```
+
+## 8. Attach a floating IP
 
 Find the address the lease reserved, using the floating IP reservation's `id`, and attach it:
 
@@ -195,7 +233,7 @@ Chameleon reuses addresses. Ignore any old host key for each address you connect
 ssh-keygen -R <address>
 ```
 
-## 8. Install
+## 9. Install
 
 Run every ssh command with `-o BatchMode=yes -o StrictHostKeyChecking=accept-new`. Write the options out in each command, not in a shell variable.
 
@@ -253,17 +291,18 @@ If the experiment runs OpenStack commands on the host, ask the user to approve t
 ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new cc@<address> ccauth openrc --output ~/openrc
 ```
 
-## 9. Check
+## 10. Check
 
 Check the host with the experiment-validator skill, if it is installed. Give it the requirements and install steps from step 3, and `cc@<address>`. For a bastion, give it the host's fixed IP and `cc@<bastion address>`.
 
-## 10. Hand over
+## 11. Hand over
 
 Give the user whatever they asked for, but also the following:
 
 - `ssh cc@<address>`, or `ssh -J cc@<bastion address> cc@<host fixed IP>` for a bastion
 - The site, lease name and lease end in UTC.
 - Each install step that failed, and each failed check.
+- The paths of the command log and the hardware record.
 
 To extend the lease, follow `leases.md`:
 
@@ -271,9 +310,9 @@ To extend the lease, follow `leases.md`:
 openstack reservation lease set --prolong-for 1d claude-fastattn
 ```
 
-## 11. Tear down
+## 12. Tear down
 
-Offer teardown after every build, whether it worked or not. On a yes, delete the instance, any floating IP you allocated in step 7, and the lease. Delete the bastion and its lease the same way:
+Offer teardown after every build, whether it worked or not. On a yes, delete the instance, any floating IP you allocated in step 8, and the lease. Delete the bastion and its lease the same way:
 
 ```bash
 openstack server delete --wait claude-fastattn
@@ -291,9 +330,9 @@ openstack floating ip list
 
 Do not delete any resources that were not created for this build.
 
-## 12. Find an earlier build
+## 13. Find an earlier build
 
-If the user asks about a build from an earlier session, run the lists in step 11. Then show its lease and address:
+If the user asks about a build from an earlier session, run the lists in step 12. Then show its lease and address:
 
 ```bash
 openstack reservation lease show -f json claude-fastattn
