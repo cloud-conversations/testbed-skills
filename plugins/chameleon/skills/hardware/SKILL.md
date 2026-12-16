@@ -7,6 +7,14 @@ description: Choose Chameleon Cloud hardware for an experiment. Find the node ty
 
 Facts about Chameleon are in `../references/`. Read `sites.md`, `hardware.md` and `leases.md` first.
 
+Start every shell with this line. Take `<version>` from `version` in `../../.claude-plugin/plugin.json`. If that file is missing, leave out `/<version>`. Put your own name in the brackets, as in `claude`:
+
+```bash
+export CHAMELEON_USER_AGENT="testbed-skills-chameleon/<version> (claude)"
+```
+
+Pass `-A "$CHAMELEON_USER_AGENT"` to every `curl` to Chameleon.
+
 Take the requirements from the user's description, and from the artifact if the user names one. For an artifact, read the hardware its appendix or README lists. Write down the GPU vendor, model, count and memory, the CPU architecture, memory, disk, number of nodes, and how long the experiments run. If two sources disagree, or something that decides the choice is missing, ask the user.
 
 ## 1. Find node types and flavors
@@ -38,7 +46,7 @@ Filter on the server, then reduce each result to the fields you need with `jq`. 
 Count the nodes of each kind that are free for the lease:
 
 ```bash
-curl -s 'https://api.chameleoncloud.org/nodes/search?gpu=true&arch=x86_64&start=2026-12-12T00:00:00Z&end=2026-12-13T00:00:00Z' \
+curl -s -A "$CHAMELEON_USER_AGENT" 'https://api.chameleoncloud.org/nodes/search?gpu=true&arch=x86_64&start=2026-12-12T00:00:00Z&end=2026-12-13T00:00:00Z' \
   | jq -r '.items[] | select(.availability != "maintenance")
       | [.site_id, .node_type, .lease_mode, .gpu.gpu_model, .gpu.gpu_count, (.main_memory.ram_size / 1073741824 | floor)]
       | @tsv' \
@@ -64,7 +72,7 @@ The search also lists the nodes that host VMs. Their `lease_mode` is `flavor`, a
 Only CHI@TACC and KVM@TACC list VM flavors:
 
 ```bash
-curl -s https://api.chameleoncloud.org/sites/kvm/flavors \
+curl -s -A "$CHAMELEON_USER_AGENT" https://api.chameleoncloud.org/sites/kvm/flavors \
   | jq -r '.items[] | [.name, .vcpus, (.ram_size / 1073741824 | floor), (.disk_size / 1073741824 | floor), (.gpu.gpu_count // 0)] | @tsv'
 ```
 
@@ -92,7 +100,7 @@ Follow the retiring-site notes in `sites.md`. A lease at KVM@TACC must end by 20
 Search with the lease's `start` and `end` to count the nodes free for all of it. If too few are free, read each node's reservations, using its `uid`:
 
 ```bash
-curl -s https://api.chameleoncloud.org/sites/uc/clusters/chameleon/nodes/<uid>/availability \
+curl -s -A "$CHAMELEON_USER_AGENT" https://api.chameleoncloud.org/sites/uc/clusters/chameleon/nodes/<uid>/availability \
   | jq -r '.reservations[] | "\(.start) \(.end)"'
 ```
 
@@ -101,7 +109,7 @@ Times are UTC. Find the earliest start when enough nodes are free for the whole 
 For a VM flavor, give the window:
 
 ```bash
-curl -s 'https://api.chameleoncloud.org/sites/kvm/flavors/g1.h100.pci.1/availability?start_date=2026-12-09T00:00:00Z&end_date=2026-12-16T00:00:00Z' \
+curl -s -A "$CHAMELEON_USER_AGENT" 'https://api.chameleoncloud.org/sites/kvm/flavors/g1.h100.pci.1/availability?start_date=2026-12-09T00:00:00Z&end_date=2026-12-16T00:00:00Z' \
   | jq -r '.availability[] | "\(.start) \(.end) \(.available)"'
 ```
 

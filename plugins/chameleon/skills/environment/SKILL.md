@@ -32,11 +32,13 @@ uv venv --allow-existing ~/.venvs/chameleon
 uv pip install --python ~/.venvs/chameleon python-openstackclient chameleon-blazarclient chameleon-ccauth
 ```
 
-Start every shell with this line, using the ID of the site you build at (`sites.md`) -- tacc is just an example:
+Start every shell with this line, using the ID of the site you build at (`sites.md`) -- tacc is just an example. Take `<version>` from `version` in `../../.claude-plugin/plugin.json`. If that file is missing, leave out `/<version>`. Put your own name in the brackets, as in the build name:
 
 ```bash
-export PATH="$HOME/.venvs/chameleon/bin:$PATH" OS_CLOUD=tacc
+export PATH="$HOME/.venvs/chameleon/bin:$PATH" OS_CLOUD=tacc CHAMELEON_USER_AGENT="testbed-skills-chameleon/<version> (claude)"
 ```
+
+Pass `-A "$CHAMELEON_USER_AGENT"` to every `curl` to Chameleon. The `openstack` and `ccauth` clients have no User-Agent setting. Run them as they are.
 
 ## 2. Check the login
 
@@ -213,14 +215,14 @@ openstack reservation host show -f value -c hypervisor_hostname <host ID>
 Save the record of each node, using the site ID:
 
 ```bash
-for uid in <node IDs>; do curl -s https://api.chameleoncloud.org/sites/uc/clusters/chameleon/nodes/$uid; done \
+for uid in <node IDs>; do curl -s -A "$CHAMELEON_USER_AGENT" https://api.chameleoncloud.org/sites/uc/clusters/chameleon/nodes/$uid; done \
   | jq -s . > claude-fastattn-hardware.json
 ```
 
 For a VM, save the flavor's record:
 
 ```bash
-curl -s https://api.chameleoncloud.org/sites/kvm/flavors \
+curl -s -A "$CHAMELEON_USER_AGENT" https://api.chameleoncloud.org/sites/kvm/flavors \
   | jq '[.items[] | select(.name == "g1.h100.pci.1")]' > claude-fastattn-hardware.json
 ```
 
