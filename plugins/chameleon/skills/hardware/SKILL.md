@@ -15,7 +15,7 @@ export CHAMELEON_USER_AGENT="testbed-skills-chameleon/<version> (claude)"
 
 Pass `-A "$CHAMELEON_USER_AGENT"` to every `curl` to Chameleon.
 
-Take the requirements from the user's description, and from the artifact if the user names one. For an artifact, read the hardware its appendix or README lists. Write down the GPU vendor, model, count and memory, the CPU architecture, memory, disk, number of nodes, and how long the experiments run. If two sources disagree, or something that decides the choice is missing, ask the user.
+Gather the requirements with `requirements.md`. Only the hardware and how long the experiments run matter here.
 
 ## 1. Find node types and flavors
 
@@ -80,20 +80,7 @@ Each line gives the flavor, vCPUs, memory and disk in GiB, and GPUs.
 
 ## 2. Choose bare metal or a VM
 
-Propose a VM if a flavor has the GPUs, CPUs and memory, and the experiment needs none of these:
-
-- A GPU model or count no flavor has.
-- An ARM CPU.
-- A custom kernel, kernel modules, BIOS settings, or hardware counters.
-- InfiniBand or other special network hardware.
-- A whole machine to itself, such as for performance measurements.
-- A specific request for bare metal.
-
-Propose bare metal otherwise. If the user or the authors named one, propose that. Tell the user why you chose it, and that they can pick the other.
-
-Match the GPU vendor, model and count. A node type's `gpu_count` is per node. If no node type has enough GPUs, ask the user whether to use more nodes or fewer GPUs.
-
-Follow the retiring-site notes in `sites.md`. A lease at KVM@TACC must end by 2027-01-15.
+Follow `choosing-hardware.md`.
 
 ## 3. Check when it is free
 
