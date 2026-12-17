@@ -330,7 +330,7 @@ ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new cc@<address> ccauth ope
 
 ## 10. Check
 
-Check the host with the experiment-validator skill, if it is installed. Give it the requirements and install steps from step 3, and `cc@<address>`. For a bastion, give it the host's fixed IP and `cc@<bastion address>`.
+If the experiment-validator skill is installed and the user hasn't asked for a check, ask whether to check the host with it. Skip to step 11 on a no. On a yes, give it the requirements and install steps from step 3, and `cc@<address>`. For a bastion, give it the host's fixed IP and `cc@<bastion address>`.
 
 ## 11. Hand over
 

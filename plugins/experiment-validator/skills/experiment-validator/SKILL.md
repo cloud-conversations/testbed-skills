@@ -1,9 +1,11 @@
 ---
 name: experiment-validator
-description: Check that an experiment environment matches what the user or an artifact asks for. Write the checks to rubric.toml and run them on the host with experiment-validator. Use after building an environment, or when the user asks whether a host is set up correctly.
+description: Check that an experiment environment matches what the user or an artifact asks for. Write the checks to rubric.toml and run them on the host with experiment-validator. Use when the user asks to check an environment, or whether a host is set up correctly.
 ---
 
 # Check an experiment environment
+
+Check a host only when the user asks. If they haven't, ask before you write or run any checks.
 
 The rules for writing checks are in `references/checks.md`. Read it first.
 
